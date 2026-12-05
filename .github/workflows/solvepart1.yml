@@ -1,0 +1,73 @@
+name: Fancy Microwave Solver Pt 1
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Solve Fancy Microwave
+        run: |
+          python3 <<'PYTHON'
+          import re
+
+          puzzle_input = """
+          PASTE YOUR BUTTONS HERE
+          """
+
+          buttons = re.findall(
+              r'\[([^\]]+)\]',
+              puzzle_input
+          )
+
+          def press(button, value):
+              if button == "oct":
+                  return int(format(value, "o"))
+
+              if button == "bksp":
+                  return value // 10
+
+              if button.startswith("*"):
+                  return value * int(button[1:])
+
+              if button.startswith("/"):
+                  return value // int(button[1:])
+
+              if "->" in button:
+                  old, new = button.split("->")
+                  return int(str(value).replace(old, new))
+
+              digit = int(button)
+
+              if value == 0:
+                  return digit
+
+              return value * 10 + digit
+
+          reachable = {0}
+          current = {0}
+
+          for _ in range(3):
+              next_numbers = set()
+
+              for number in current:
+                  for button in buttons:
+                      result = press(button, number)
+                      next_numbers.add(result)
+
+              reachable.update(next_numbers)
+              current = next_numbers
+
+          print("=" * 35)
+          print("FANCY MICROWAVE ANALYSIS")
+          print("=" * 35)
+          print("Buttons:", buttons)
+          print("Distinct numbers:", len(reachable))
+          print("Sum:", sum(reachable))
+          print("=" * 35)
+
+          PYTHON
