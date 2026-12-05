@@ -1,0 +1,87 @@
+
+name: Fancy Microwave Solver Pt 2
+
+on:
+  workflow_dispatch:
+    inputs:
+      buttons:
+        description: 'Paste your microwave buttons here'
+        required: true
+        type: string
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Solve Fancy Microwave
+        env:
+          BUTTONS: ${{ inputs.buttons }}
+        run: |
+          python3 <<'PYTHON'
+          import os
+          import re
+          from collections import deque
+
+          buttons = re.findall(
+              r'\[([^\]]+)\]',
+              os.environ["BUTTONS"]
+          )
+
+          if not buttons:
+              raise ValueError("No buttons found!")
+
+          def press(button, value):
+
+              if button == "oct":
+                  result = int(format(value, "o"))
+
+              elif button == "bksp":
+                  result = value // 10
+
+              elif button.startswith("*"):
+                  result = value * int(button[1:])
+
+              elif button.startswith("/"):
+                  result = value // int(button[1:])
+
+              elif "->" in button:
+                  old, new = button.split("->")
+                  result = int(str(value).replace(old, new))
+
+              else:
+                  result = int(
+                      str(value) + button
+                      if value != 0
+                      else button
+                  )
+
+              if result > 9999:
+                  return value
+
+              return result
+
+          reachable = {0}
+          queue = deque([0])
+
+          while queue:
+
+              current = queue.popleft()
+
+              for button in buttons:
+
+                  result = press(button, current)
+
+                  if result not in reachable:
+                      reachable.add(result)
+                      queue.append(result)
+
+          print("=" * 40)
+          print("FANCY MICROWAVE ANALYSIS")
+          print("=" * 40)
+          print("Buttons:", buttons)
+          print("Reachable numbers:", len(reachable))
+          print("Sum:", sum(reachable))
+          print("=" * 40)
+
+          PYTHON
