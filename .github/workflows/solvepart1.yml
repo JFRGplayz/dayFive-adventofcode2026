@@ -1,9 +1,13 @@
+
 name: Fancy Microwave Solver Pt 1
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      buttons:
+        description: 'Paste your microwave buttons here'
+        required: true
+        type: string
 
 jobs:
   solve:
@@ -11,18 +15,19 @@ jobs:
 
     steps:
       - name: Solve Fancy Microwave
+        env:
+          BUTTONS: ${{ inputs.buttons }}
         run: |
           python3 <<'PYTHON'
+          import os
           import re
 
-          puzzle_input = """
-          PASTE YOUR BUTTONS HERE
-          """
+          puzzle_input = os.environ["BUTTONS"]
 
-          buttons = re.findall(
-              r'\[([^\]]+)\]',
-              puzzle_input
-          )
+          buttons = re.findall(r'\[([^\]]+)\]', puzzle_input)
+
+          if not buttons:
+              raise ValueError("No buttons found!")
 
           def press(button, value):
               if button == "oct":
@@ -43,10 +48,7 @@ jobs:
 
               digit = int(button)
 
-              if value == 0:
-                  return digit
-
-              return value * 10 + digit
+              return digit if value == 0 else value * 10 + digit
 
           reachable = {0}
           current = {0}
@@ -56,18 +58,17 @@ jobs:
 
               for number in current:
                   for button in buttons:
-                      result = press(button, number)
-                      next_numbers.add(result)
+                      next_numbers.add(press(button, number))
 
               reachable.update(next_numbers)
               current = next_numbers
 
-          print("=" * 35)
+          print("=" * 40)
           print("FANCY MICROWAVE ANALYSIS")
-          print("=" * 35)
+          print("=" * 40)
           print("Buttons:", buttons)
           print("Distinct numbers:", len(reachable))
           print("Sum:", sum(reachable))
-          print("=" * 35)
+          print("=" * 40)
 
           PYTHON
